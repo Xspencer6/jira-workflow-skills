@@ -65,3 +65,7 @@ npx skills remove -g
 ## Changing the skills
 
 Each skill is a folder in `skills/`. `project-settings.md` is the same file in all three, so each skill can be installed alone. If you change one copy, change all three.
+
+## License
+
+[MIT](LICENSE)
