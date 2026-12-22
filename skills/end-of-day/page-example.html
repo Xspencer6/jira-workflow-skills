@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 5 Jan 2026</title>
+<meta name="claude:search" content="End-of-day status page for the Project project on 5 January 2026. A four-column kanban board shows tickets as To do, In progress, In QA and Done, each linking to its Jira ticket or pull request, with the decisions made that day, open questions and quick links below. Black and silver style. Daily update, standup summary, status report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* One page structure, four themes. Each theme is a set of tokens on .t-x plus a few layout rules.
+   Layout: wordmark + date, one headline, a four-column kanban board, then decisions and links. No chips, no shadows. */
+:root{color-scheme:light;--chrome-bg:#e9e9e9;--chrome-ink:#222}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--chrome-bg);font:400 15px/1.5 'Figtree',ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:24px 16px 48px}
+body.single{padding:0;background:none}
+.pick{max-width:1120px;margin:32px auto 10px;color:var(--chrome-ink);font:500 13px/1 'IBM Plex Mono',ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.pick:first-of-type{margin-top:0}
+
+.mock{max-width:1120px;margin:0 auto;padding:44px 40px 48px;background:var(--bg);color:var(--text);display:flex;flex-direction:column;gap:32px}
+body.single .mock{max-width:none;min-height:100vh;padding:44px max(24px,calc((100vw - 1040px)/2)) 56px}
+.mock a{color:inherit;text-decoration:none}
+.mock a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.wordmark{font:700 19px/1 var(--display);letter-spacing:-.02em;color:var(--ink)}
+.wordmark i{font-style:normal;color:var(--dot)}
+.date{color:var(--muted);font-size:14px}
+h1{margin:0;color:var(--ink);font:600 32px/1.15 var(--display);letter-spacing:-.02em;text-wrap:balance;max-width:24ch}
+h2{margin:0;font:600 11px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start}
+.col{display:flex;flex-direction:column}
+.col-head{display:flex;align-items:baseline;gap:8px;color:var(--ink)}
+.col-head .num{display:none}
+.col-head .name{font:600 11px/1 var(--label);letter-spacing:.1em;text-transform:uppercase}
+.col-head .count{margin-left:auto;color:var(--muted);font:400 12px/1 var(--mono);font-variant-numeric:tabular-nums}
+.card{display:flex;flex-direction:column;gap:4px;position:relative;transition:transform .18s ease,border-color .18s ease,background-color .18s ease}
+a.card::after{content:"\2197";position:absolute;top:12px;right:12px;font:400 13px/1 var(--mono);color:var(--ink);opacity:0;transform:translate(-5px,5px);transition:opacity .18s ease,transform .18s ease}
+a.card:hover,a.card:focus-visible{transform:translateY(-2px)}
+a.card:hover::after,a.card:focus-visible::after{opacity:1;transform:none}
+.tag{font-weight:400;color:var(--muted)}
+.key{font:500 12px/1.2 var(--mono);color:var(--key)}
+.what{color:var(--ink);font-weight:500;line-height:1.35}
+.state{font-size:13px;color:var(--muted)}
+
+.lower{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}
+.questions{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--rule);padding-top:28px}
+.questions ol{margin:0;padding:0;list-style:none;counter-reset:q;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 40px;color:var(--ink)}
+.questions li{counter-increment:q;display:grid;grid-template-columns:22px 1fr;line-height:1.4}
+.questions li::before{content:counter(q);color:var(--muted);font:400 12px/1.7 var(--mono)}
+.questions li a{color:var(--muted);font:400 12px/1 var(--mono);margin-left:6px;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--rule-strong);text-underline-offset:3px}
+.lower section{display:flex;flex-direction:column;gap:14px}
+.lower ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;color:var(--ink)}
+.lower li a{color:var(--muted);font:400 12px/1 var(--mono);margin-left:6px;text-decoration:underline;text-decoration-color:var(--rule-strong);text-underline-offset:3px}
+.links{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.links a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--rule-strong);text-underline-offset:4px}
+.links a,.questions li a{transition:text-decoration-color .18s ease,text-underline-offset .18s ease,color .18s ease}
+.links a:hover,.links a:focus-visible,.questions li a:hover,.questions li a:focus-visible{text-decoration-color:var(--ink);text-underline-offset:7px;color:var(--ink)}
+
+/* A. Paper: white, black ink, hairlines. Cards are rows, columns are divided by a rule. */
+.t-a{--bg:#ffffff;--ink:#111111;--text:#3a3a3a;--muted:#737373;--key:#737373;--dot:#dc3539;--rule:#e6e6e6;--rule-strong:#bdbdbd;
+  --display:'Figtree',ui-sans-serif,system-ui,sans-serif;--label:'Figtree',ui-sans-serif,system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace}
+.t-a .col{padding:0 20px;border-left:1px solid var(--rule)}
+.t-a .col:first-child{padding-left:0;border-left:0}
+.t-a .col:last-child{padding-right:0}
+.t-a .col-head{padding-bottom:12px;border-bottom:1px solid var(--ink)}
+.t-a .card{padding:14px 0;border-bottom:1px solid var(--rule)}
+.t-a a.card::after{right:0}
+.t-a a.card:hover,.t-a a.card:focus-visible{border-bottom-color:var(--ink)}
+.t-a a.card:hover .what{text-decoration:underline;text-underline-offset:3px}
+
+/* B. Notebook: warm paper and ink. Lanes are tinted, cards are plain white rectangles. */
+.t-b{--bg:#fff4ea;--ink:#1b091f;--text:#52525b;--muted:#7a6f76;--key:#b8277c;--dot:#dc3539;--rule:#ecd8c8;--rule-strong:#d9bfab;
+  --display:'Bricolage Grotesque','Figtree',ui-sans-serif,system-ui,sans-serif;--label:'Figtree',ui-sans-serif,system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace}
+.t-b .board{gap:12px}
+.t-b .col{background:#fbeadc;border-radius:6px;padding:14px 10px 10px;gap:8px}
+.t-b .col-head{padding:0 4px 6px}
+.t-b .col-head .name{font-size:13px;letter-spacing:0;text-transform:none}
+.t-b .card{background:#fff;border:1px solid var(--rule);border-radius:4px;padding:12px 14px}
+.t-b a.card:hover{border-color:var(--rule-strong)}
+
+/* C. Ledger: off-white, monospace labels, square cards under a heavy column rule. */
+.t-c{--bg:#f5f5f2;--ink:#161616;--text:#3d3d3a;--muted:#6f6f6a;--key:#161616;--dot:#161616;--rule:#d8d8d3;--rule-strong:#a9a9a3;
+  --display:'Figtree',ui-sans-serif,system-ui,sans-serif;--label:'IBM Plex Mono',ui-monospace,Consolas,monospace;--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace}
+.t-c h1{font-weight:500;font-size:28px;letter-spacing:-.015em}
+.t-c .board{gap:20px}
+.t-c .col{gap:8px}
+.t-c .col-head{border-top:2px solid var(--ink);padding:10px 0 6px}
+.t-c .col-head .num{display:inline;font:400 11px/1 var(--mono);color:var(--muted)}
+.t-c .col-head .name{font-weight:500}
+.t-c .card{background:#fff;border:1px solid var(--rule);padding:12px 14px}
+.t-c a.card:hover{border-color:var(--ink)}
+.t-c .state{font:400 12px/1.4 var(--mono)}
+
+/* D. Graphite: black and silver, uppercase grotesque, large column numerals. */
+.t-d{--bg:#0d0d0f;--ink:#f4f4f5;--text:#c3c5ca;--muted:#8b8e95;--key:#c3c5ca;--dot:#c3c5ca;--rule:rgba(255,255,255,.14);--rule-strong:rgba(255,255,255,.4);
+  --display:'Archivo','Figtree',ui-sans-serif,system-ui,sans-serif;--label:'Archivo','Figtree',ui-sans-serif,system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+  color-scheme:dark;background:linear-gradient(128deg,#1d1d20 0%,#0d0d0f 46%,#0d0d0f 64%,#19191c 100%)}
+.t-d .wordmark{text-transform:uppercase;letter-spacing:.04em;font-size:16px}
+.t-d h1{font-weight:700;text-transform:uppercase;font-size:34px;line-height:1.08;letter-spacing:0;max-width:20ch}
+.t-d .board{gap:24px}
+.t-d .col{gap:10px}
+.t-d .col-head{align-items:flex-end;padding-bottom:12px;border-bottom:1px solid var(--rule-strong);margin-bottom:2px}
+.t-d .col-head .num{display:inline;font:700 30px/.9 var(--display);color:var(--ink);margin-right:4px}
+.t-d .col-head .name{font-weight:700;padding-bottom:2px}
+.t-d .col-head .count{padding-bottom:2px}
+.t-d .card{background:rgba(255,255,255,.035);border:1px solid var(--rule);padding:13px 14px}
+.t-d a.card:hover,.t-d a.card:focus-visible{border-color:var(--rule-strong);background:rgba(255,255,255,.075)}
+.t-d .lower{border-top:1px solid var(--rule);padding-top:28px}
+
+@media (prefers-reduced-motion:reduce){.mock a,.mock a::after{transition:none!important}a.card:hover,a.card:focus-visible{transform:none}}
+@media (max-width:860px){
+  .mock,body.single .mock{padding:28px 18px 36px}
+  .board{grid-template-columns:1fr;gap:24px}
+  .t-a .col{padding:0;border-left:0}
+  .lower{grid-template-columns:1fr;gap:28px}
+  .questions ol{grid-template-columns:1fr}
+  h1,.t-d h1,.t-c h1{font-size:26px}
+}
+</style>
+</head>
+<body data-themes="d">
+
+<template id="day">
+  <div class="top">
+    <div class="wordmark">Project<i>.</i></div>
+    <div class="date">Mon 5 Jan 2026</div>
+  </div>
+
+  <h1>Search is live. Checkout is next.</h1>
+
+  <div class="board">
+    <div class="col">
+      <div class="col-head"><span class="num">01</span><span class="name">To do</span><span class="count">2</span></div>
+      <a class="card" href="https://example.atlassian.net/browse/ABC-121"><span class="key">ABC-121</span><span class="what">Checkout fails when the cart is empty</span><span class="state">Blocker</span></a>
+      <a class="card" href="https://example.atlassian.net/browse/ABC-124"><span class="key">ABC-124 <b class="tag">[mobile]</b></span><span class="what">Add order export for admins</span><span class="state">New today</span></a>
+    </div>
+    <div class="col">
+      <div class="col-head"><span class="num">02</span><span class="name">In progress</span><span class="count">1</span></div>
+      <a class="card" href="https://example.atlassian.net/browse/ABC-118"><span class="key">ABC-118</span><span class="what">Faster product list</span><span class="state">Waiting on test data</span></a>
+    </div>
+    <div class="col">
+      <div class="col-head"><span class="num">03</span><span class="name">In QA</span><span class="count">1</span></div>
+      <a class="card" href="https://example.atlassian.net/browse/ABC-115"><span class="key">ABC-115</span><span class="what">Customer names back in the orders list</span><span class="state">On Staging</span></a>
+    </div>
+    <div class="col">
+      <div class="col-head"><span class="num">04</span><span class="name">Done</span><span class="count">2</span></div>
+      <a class="card" href="https://example.atlassian.net/browse/ABC-109"><span class="key">ABC-109</span><span class="what">Search by product name</span><span class="state">On Production</span></a>
+      <a class="card" href="https://example.atlassian.net/browse/ABC-112"><span class="key">ABC-112</span><span class="what">Test accounts renamed</span><span class="state">Closed today</span></a>
+    </div>
+  </div>
+
+  <section class="questions">
+    <h2>Open questions</h2>
+    <ol>
+      <li><span>Do old carts carry over to the new checkout? <a href="https://example.atlassian.net/browse/ABC-121">ABC-121</a></span></li>
+      <li><span>Who approves the order export columns? <a href="https://example.atlassian.net/browse/ABC-124">ABC-124</a></span></li>
+      <li><span>Is there a date for the next release?</span></li>
+    </ol>
+  </section>
+
+  <div class="lower">
+    <section>
+      <h2>Decided today</h2>
+      <ul>
+        <li>Search ships before checkout.</li>
+        <li>The old product list stays until February.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Links</h2>
+      <div class="links">
+        <a href="https://example.atlassian.net/issues/?jql=project%20%3D%20ABC%20AND%20updated%20%3E%3D%20%222026-01-05%22%20ORDER%20BY%20updated%20DESC">Jira, changed today</a>
+        <a href="https://example.atlassian.net/issues/?jql=project%20%3D%20ABC%20AND%20statusCategory%20!%3D%20Done%20ORDER%20BY%20key">Jira, backlog</a>
+        <a href="https://github.com/example/repo/pulls">Pull requests</a>
+        <a href="https://github.com/example/repo/actions">Deploys</a>
+        <a href="https://staging.example.com">Staging</a>
+      </div>
+    </section>
+  </div>
+</template>
+
+<script>
+(function () {
+  var names = { a: 'A  Paper', b: 'B  Notebook', c: 'C  Ledger', d: 'D  Graphite' };
+  var themes = document.body.dataset.themes.split(',');
+  var tpl = document.getElementById('day');
+  if (themes.length === 1) document.body.classList.add('single');
+  themes.forEach(function (t) {
+    if (themes.length > 1) {
+      var p = document.createElement('div');
+      p.className = 'pick';
+      p.textContent = names[t];
+      document.body.appendChild(p);
+    }
+    var s = document.createElement('main');
+    s.className = 'mock t-' + t;
+    s.appendChild(tpl.content.cloneNode(true));
+    document.body.appendChild(s);
+  });
+})();
+</script>
+</body>
+</html>
